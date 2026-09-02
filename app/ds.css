@@ -1,0 +1,117 @@
+/* Design tokens: AI Notes design system */
+:root, [data-theme="light"] {
+  --bg: #f7f6f3;
+  --paper: #ffffff;
+  --ink: #1f2328;
+  --muted: #6b7280;
+  --border: #e5e4e0;
+  --ai: #f6a04d;
+  --ai-bg: #fff1e4;
+  --ai-ink: #b45309;
+  --on-ai: #1f2328;
+  --practice: #0f9d76;
+  --on-practice: #1f2328;
+  --warn: #e5484d;
+  --tip: #fff7e0;
+  --shadow-float: 0 4px 16px rgba(31, 35, 40, 0.12);
+}
+[data-theme="dark"] {
+  --bg: #16171a;
+  --paper: #1e1f23;
+  --ink: #e8e8ea;
+  --muted: #9ca3af;
+  --border: #2c2d33;
+  --ai: #ffb070;
+  --ai-bg: #3a2a1c;
+  --ai-ink: #ffb070;
+  --on-ai: #16171a;
+  --practice: #34d3a6;
+  --on-practice: #16171a;
+  --warn: #ff6b6f;
+  --tip: #2e2817;
+  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --topbar-height: 56px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed: 64px;
+  --panel-width: 360px;
+  --panel-width-max: 480px;
+  --main-min-width: 600px;
+  --tipbar-height: 32px;
+  --touch-target: 44px;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Design system components */
+
+body { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; background: var(--bg); color: var(--ink); }
+.ain-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding: var(--space-4); }
+.ain-stack { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.ain-paper { background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4); }
+
+:where(.ain-btn, .ain-chip, .ain-mini, .ain-tip-toggle, .ain-lasso button, .ain-seg-opt, .ain-hint):focus-visible { outline: 2px solid var(--ai-ink); outline-offset: 2px; }
+
+/* Button */
+.ain-btn { font: inherit; font-size: 14px; line-height: 20px; min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-button); border: 1px solid var(--muted); background: var(--paper); color: var(--ink); cursor: pointer; transition: background-color 150ms ease-out; }
+.ain-btn:hover { background: var(--bg); }
+.ain-btn-primary { background: var(--ai); border-color: var(--ai); color: var(--on-ai); font-weight: 600; }
+.ain-btn-primary:hover { background: var(--ai); filter: brightness(1.05); }
+.ain-btn-practice { background: var(--practice); border-color: var(--practice); color: var(--on-practice); font-weight: 600; }
+.ain-btn-practice:hover { background: var(--practice); filter: brightness(1.06); }
+.ain-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Answer block */
+.ain-answer { background: var(--ai-bg); border-left: 3px solid var(--ai); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); color: var(--ink); }
+.ain-answer-label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--ai-ink); margin-bottom: var(--space-1); }
+.ain-answer-body { font-size: 16px; line-height: 1.6; }
+.ain-answer-body p { margin: 0 0 var(--space-2); }
+.ain-answer-sources, .ain-answer-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.ain-answer-actions { opacity: 1; }
+@media (hover: hover) { .ain-answer .ain-answer-actions { opacity: 0; transition: opacity 150ms ease-out; } .ain-answer:hover .ain-answer-actions, .ain-answer:focus-within .ain-answer-actions { opacity: 1; } }
+.ain-mini { font: inherit; font-size: 13px; line-height: 18px; padding: 3px var(--space-2); border-radius: var(--radius-button); border: 1px solid var(--border); background: var(--paper); color: var(--ink); cursor: pointer; }
+.ain-mini:hover { border-color: var(--muted); }
+.ain-verify { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--tip); border-radius: var(--radius-button); color: var(--ink); font-size: 14px; }
+.ain-answer-ghost { background: transparent; border: 1px dashed var(--border); border-left: 3px solid var(--ai); }
+.ain-thinking { color: var(--muted); font-size: 14px; }
+.ain-dots { display: inline-flex; gap: 3px; margin-left: 4px; }
+.ain-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--ai-ink); animation: ain-dot 1s ease-out infinite; }
+.ain-dots i:nth-child(2) { animation-delay: .15s; } .ain-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes ain-dot { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ain-dots i { animation: none; opacity: .7; } }
+
+/* Source chip */
+.ain-chip { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-size: 13px; line-height: 18px; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--paper); color: var(--ink); text-decoration: none; cursor: pointer; }
+.ain-chip:hover { border-color: var(--ai-ink); }
+
+/* Tip bar */
+.ain-tip { display: flex; align-items: center; gap: var(--space-2); height: var(--tipbar-height); padding: 0 var(--space-3); background: var(--tip); color: var(--ink); font-size: 13px; }
+.ain-tip-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ain-tip-toggle { font: inherit; border: 0; background: transparent; color: var(--muted); cursor: pointer; width: 28px; height: 28px; border-radius: var(--radius-button); }
+
+/* Lasso popup */
+.ain-lasso { display: inline-flex; align-items: center; gap: 2px; padding: var(--space-1); background: var(--paper); border: 1px solid var(--border); border-radius: var(--radius-pill); box-shadow: var(--shadow-float); }
+.ain-lasso button { font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; padding: 6px 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; }
+.ain-lasso button:hover { background: var(--ai-bg); }
+.ain-lasso-sep { color: var(--muted); }
+
+/* Mode switch */
+.ain-seg { display: inline-flex; padding: 2px; background: var(--bg); border: 1px solid var(--muted); border-radius: var(--radius-button); }
+.ain-seg-opt { font: inherit; font-size: 14px; line-height: 20px; padding: 4px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+.ain-seg-opt.is-on { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--border); }
+
+/* Hint button */
+.ain-hint { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 14px; line-height: 20px; min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--practice); background: var(--paper); color: var(--ink); cursor: pointer; }
+.ain-hint-dots { display: inline-flex; gap: 3px; margin-left: 2px; }
+.ain-hint-dots i { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--practice); box-sizing: border-box; }
+.ain-hint-dots i.on { background: var(--practice); }
