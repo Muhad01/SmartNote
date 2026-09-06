@@ -22,7 +22,7 @@ async function post(path: string, body: unknown, signal?: AbortSignal) {
   });
   if (!res.ok) {
     let msg = `AI request failed (${res.status})`;
-    try { const j = await res.json(); msg = j.message || j.error?.message || j.error || j.detail?.[0]?.msg || msg; } catch {}
+    try { const j = await res.json(); msg = j.message || j.error?.message || j.error || (typeof j.detail === "string" ? j.detail : j.detail?.[0]?.msg) || msg; } catch {}
     throw new AIError(typeof msg === "string" ? msg : JSON.stringify(msg));
   }
   return res;
