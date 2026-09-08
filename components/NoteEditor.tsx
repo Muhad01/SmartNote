@@ -62,10 +62,10 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
 
   if (!doc) return null;
 
-  const answersFor = (bid: ID) => api.blocks.filter((b): b is AnswerBlock => b.type === "answer" && b.forBlock === bid);
+  const answersFor = (bid: ID) => api.getBlocks().filter((b): b is AnswerBlock => b.type === "answer" && b.forBlock === bid);
 
   const trigger = (bid: ID, manual = false) => {
-    const b = api.blocks.find((x) => x.id === bid);
+    const b = api.getBlocks().find((x) => x.id === bid);
     if (!b || (b.type !== "text" && b.type !== "ink")) return;
     const text = b.type === "text" ? b.text : b.text ?? "";
     const line = lastLine(text);
