@@ -26,6 +26,19 @@ export type Block =
   | { id: ID; type: "link"; url: string; label: string }
   | { id: ID; type: "audio"; blobId: ID; name: string };
 
+export interface PracticeLine { id: ID; text: string; state?: "ok" | "wrong" | "checking"; why?: string; wasWrong?: boolean; byAI?: boolean }
+export interface TutorMsg { id: ID; role: "tutor" | "student"; text: string; level?: number; askContinue?: boolean; thinking?: boolean }
+export interface PracticeState {
+  problem: string; method?: string; topic: string; difficulty: number;
+  lines: PracticeLine[]; tutor: TutorMsg[];
+  /** Hint ladder position for the current step: 0 none yet, 1 nudge, 2 formula, 3 one step done. */
+  level: number;
+  hints: number; mistakes: number; fixed: number;
+  status: "working" | "done"; solvedByAI?: boolean; solution?: string;
+  result?: { correct: boolean; feedback: string };
+  sourceDocId?: ID | null;
+}
+
 export type DocKind = "note" | "chat" | "summary" | "practice" | "quiz" | "flashcards" | "sheet";
 export type PageType = "blank" | "lined" | "grid" | "dotted" | "infinite";
 
@@ -35,6 +48,7 @@ export interface Doc {
   createdAt: number; updatedAt: number;
   /** Which lecture materials the AI uses: null = whole subject. */
   scope?: ID[] | null;
+  practice?: PracticeState;
 }
 
 export interface Material {
