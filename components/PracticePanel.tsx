@@ -25,6 +25,7 @@ export function PracticePanel({ id, onClose, onOpen, full }: { id: ID; onClose?:
   const inputs = useRef(new Map<ID, HTMLInputElement>());
   const [focus, setFocus] = useState<ID | null>(null);
   // Typed text shows at once; the database copy catches up in the background.
+  const [drafts, setDrafts] = useState<Record<ID, string>>({});
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -44,6 +45,7 @@ export function PracticePanel({ id, onClose, onOpen, full }: { id: ID; onClose?:
   };
 
   const setLine = (lineId: ID, text: string) => {
+    setDrafts((d) => ({ ...d, [lineId]: text }));
     void mutate(id, (s) => ({ ...s, lines: s.lines.map((l) => (l.id === lineId ? { ...l, text, state: undefined } : l)) }));
     clearTimeout(timers.current.get(lineId));
     // "?" on a line asks for help; otherwise the line is checked after a 2 second pause.
@@ -104,13 +106,13 @@ export function PracticePanel({ id, onClose, onOpen, full }: { id: ID; onClose?:
           <div key={l.id}>
             <input
               ref={(el) => { if (el) inputs.current.set(l.id, el); else inputs.current.delete(l.id); }}
-              className="block-text hand" value={l.text} readOnly={l.byAI || p.status === "done"}
+              className="block-text hand" value={drafts[l.id] ?? l.text} readOnly={l.byAI || p.status === "done"}
               aria-label={`Line ${i + 1}${l.byAI ? ", done by tutor" : ""}`} aria-invalid={l.state === "wrong"}
               placeholder={i === p.lines.length - 1 && !l.text ? "Write your next step… (end with ? to ask)" : undefined}
               style={{ fontSize: 18, color: l.byAI ? "var(--ai-ink)" : undefined, textDecoration: l.state === "wrong" ? "underline wavy var(--warn)" : undefined, textUnderlineOffset: 6 }}
               onChange={(e) => setLine(l.id, e.target.value)}
               onKeyDown={(e) => {
-                const cur = l.text;
+                const cur = drafts[l.id] ?? l.text;
                 if (e.key === "Enter") { e.preventDefault(); clearTimeout(timers.current.get(l.id)); if (cur.trim() && !cur.trim().endsWith("?")) void checkLine(id, l.id); addLine(l.id); }
                 if (e.key === "Backspace" && !cur && p.lines.length > 1) {
                   e.preventDefault();
