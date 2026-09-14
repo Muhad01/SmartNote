@@ -8,6 +8,7 @@ import { Button } from "@/components/ds";
 import { PromptDialog } from "@/components/dialogs";
 import { MaterialsList, UploadButton, useMaterials } from "@/components/Materials";
 import { Notebooks } from "@/components/Notebooks";
+import { WeakTopics } from "@/components/WeakTopics";
 import { QuickDialog, type QuickKind } from "@/components/QuickActions";
 import { createDoc, db, deleteSubject } from "@/lib/db";
 
@@ -53,6 +54,8 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
             <Button onClick={() => setQuick("notes")}>Make notes</Button>
           </div>
         </div>
+
+        <WeakTopics subjectId={id} />
 
         <section id="materials" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div className="btn-row"><h2 className="h2" style={{ flex: 1 }}>Lectures &amp; Materials</h2><UploadButton subjectId={id} /></div>

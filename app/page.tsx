@@ -7,6 +7,7 @@ import { Button } from "@/components/ds";
 import { DocList } from "@/components/DocList";
 import { NewNoteDialog, NewSubjectDialog } from "@/components/dialogs";
 import { Icon } from "@/components/icons";
+import { WeakTopics } from "@/components/WeakTopics";
 import { db } from "@/lib/db";
 import { useSettings } from "@/lib/settings";
 
@@ -58,6 +59,8 @@ export default function Home() {
           <h2 className="h2">Continue</h2>
           <DocList docs={recent} empty="No notes yet. Tap New note to start writing." />
         </section>
+
+        <WeakTopics />
       </div>
       {dialog === "note" && <NewNoteDialog onClose={() => setDialog(null)} />}
       {dialog === "subject" && <NewSubjectDialog onClose={() => setDialog(null)} />}
