@@ -12,6 +12,7 @@ export interface Settings {
   theme: "light" | "dark" | "system";
   pageType: PageType;
   language: "en" | "ur";
+  voiceLanguage: "en" | "ur";
   name: string;
 }
 
@@ -25,6 +26,7 @@ export const DEFAULTS: Settings = {
   theme: "system",
   pageType: "blank",
   language: "en",
+  voiceLanguage: "en",
   name: "",
 };
 
