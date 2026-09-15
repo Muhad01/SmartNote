@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
 import { use, useState } from "react";
-import { ChatView } from "@/components/ChatView";
+import { CHAT_ACTIONS, ChatView } from "@/components/ChatView";
+import { PracticePanel, StartPracticeDialog } from "@/components/PracticePanel";
+import { readAloud } from "@/components/Voice";
+import type { ID } from "@/lib/db";
 import { DocHeader } from "@/components/DocHeader";
 import { MaterialsList, UploadButton, useMaterials } from "@/components/Materials";
 import { QuickDialog, type QuickKind } from "@/components/QuickActions";
@@ -13,6 +16,8 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
   const api = useDoc(id);
   const mats = useMaterials(api.doc?.subjectId);
   const [quick, setQuick] = useState<QuickKind | null>(null);
+  const [practiceId, setPracticeId] = useState<ID | null>(null);
+  const [start, setStart] = useState<string | null>(null);
   if (api.doc === undefined) return null;
   if (api.doc === null) return <div className="page"><h1>Chat not found</h1><Link href="/">Go home</Link></div>;
   const doc = api.doc;
@@ -30,6 +35,13 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
         )}
         <main className="main">
           <ChatView api={api} hooks={{
+            answerActions: () => [...CHAT_ACTIONS.slice(0, 2), "Practice", "Read aloud", ...CHAT_ACTIONS.slice(2)],
+            onAction: (a, b) => {
+              if (a === "Practice") { setStart(b.question); return true; }
+              if (a === "Read aloud") { readAloud(b.content); return true; }
+              return false;
+            },
+            voice: true,
             suggestions: sid ? [
               ["Summarize", () => setQuick("summary")],
               ["Simplify", () => setQuick("simplify")],
@@ -37,7 +49,9 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
             ] : [],
           }} />
         </main>
+        {practiceId && <PracticePanel id={practiceId} onClose={() => setPracticeId(null)} onOpen={setPracticeId} />}
       </div>
+      {start && <StartPracticeDialog problem={start} subjectId={sid} sourceDocId={doc.id} onStarted={setPracticeId} onClose={() => setStart(null)} />}
       {quick && sid && <QuickDialog subjectId={sid} kind={quick} onClose={() => setQuick(null)} />}
     </div>
   );

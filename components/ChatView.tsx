@@ -11,6 +11,7 @@ import { PromptDialog } from "./dialogs";
 import { Icon } from "./icons";
 import { Markdown } from "./Markdown";
 import { SmartTipBar } from "./SmartTipBar";
+import { VoiceButton } from "./Voice";
 
 export const CHAT_ACTIONS = ["Explain", "Solve", "Save to notes", "Follow-up", "Regenerate", "Delete"];
 
@@ -18,6 +19,8 @@ export interface ChatHooks {
   answerActions?: (b: AnswerBlock) => string[];
   onAction?: (action: string, b: AnswerBlock) => boolean;
   composerExtra?: ReactNode;
+  /** Show the push-to-talk mic in the composer. */
+  voice?: boolean;
   suggestions?: [string, () => void][];
 }
 
@@ -99,6 +102,7 @@ export function ChatView({ api, hooks = {} }: { api: DocApi; hooks?: ChatHooks }
             <Icon name="search" size={18} color="var(--muted)" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={doc.subjectId ? "Ask about your lectures…" : "Ask anything…"} aria-label="Message" />
             {hooks.composerExtra}
+            {hooks.voice && <VoiceButton onText={send} shortcut />}
             <button type="submit" className="send-btn" aria-label="Send"><Icon name="send" /></button>
           </label>
           {hooks.suggestions && hooks.suggestions.length > 0 && (

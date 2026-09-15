@@ -3,10 +3,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "@/lib/db";
+import { createDoc, db, uid } from "@/lib/db";
 import { useSettings } from "@/lib/settings";
 import { Icon } from "./icons";
 import { NewSubjectDialog } from "./dialogs";
+import { VoiceButton } from "./Voice";
 
 export function useSubjects() {
   return useLiveQuery(() => db.subjects.orderBy("createdAt").toArray(), []) ?? [];
@@ -66,6 +67,11 @@ export function TopBar({ children, onMenu }: { children?: ReactNode; onMenu?: ()
           <span className="kbd">Ctrl K</span>
         </form>
       )}
+      {!children && <VoiceButton shortcut onText={async (text) => {
+        // Voice to note: the spoken question is saved as text, and the answer appears under it.
+        const d = await createDoc({ title: text.slice(0, 60), blocks: [{ id: uid(), type: "text", text }] });
+        router.push(`/note/${d.id}?ask=1`);
+      }} />}
       <Link href="/settings" className="icon-btn" aria-label="Settings"><Icon name="settings" size={20} /></Link>
       <span className="avatar" aria-label="Account">{(name || "Me").slice(0, 2).toUpperCase()}</span>
     </header>
