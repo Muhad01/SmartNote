@@ -67,6 +67,10 @@ export default function SettingsPage() {
           <label className="field">Answer language
             <select value={s.language} onChange={(e) => set({ language: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">Urdu</option></select>
           </label>
+          <label className="field">Read-aloud voice language
+            <select value={s.voiceLanguage} onChange={(e) => set({ voiceLanguage: e.target.value as "en" | "ur" })}><option value="en">English</option><option value="ur">Urdu</option></select>
+            <span className="hint">Speech input understands English, Urdu and mixed Urdu-English. Hold the mic or press Alt+V.</span>
+          </label>
         </Section>
 
         <Section title="Look">

@@ -3,6 +3,7 @@ import "katex/dist/katex.min.css";
 import "./ds.css";
 import "./app.css";
 import { ThemeSync } from "@/components/ThemeSync";
+import { ReadAloudBar } from "@/components/Voice";
 
 export const metadata: Metadata = {
   title: "SmartNote",
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeSync />
         {children}
+        <ReadAloudBar />
       </body>
     </html>
   );
