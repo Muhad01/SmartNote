@@ -24,7 +24,20 @@ export type Block =
   | { id: ID; type: "image"; blobId: ID; caption?: string }
   | { id: ID; type: "table"; rows: string[][] }
   | { id: ID; type: "link"; url: string; label: string }
-  | { id: ID; type: "audio"; blobId: ID; name: string };
+  | { id: ID; type: "audio"; blobId: ID; name: string }
+  | PageBlock;
+
+export interface Sticky { id: ID; x: number; y: number; text: string; collapsed?: boolean }
+/**
+ * One page or slide of an imported document. The original file is never changed:
+ * the page is shown as an image, and margins, ink and stickies are a separate layer.
+ */
+export interface PageBlock {
+  id: ID; type: "page"; file: string; page: number; w: number; h: number;
+  imageId?: ID; text: string; materialId?: ID;
+  right: number; bottom: number; marginStyle: "blank" | "lined" | "grid";
+  strokes: Stroke[]; stickies: Sticky[];
+}
 
 export interface PracticeLine { id: ID; text: string; state?: "ok" | "wrong" | "checking"; why?: string; wasWrong?: boolean; byAI?: boolean }
 export interface TutorMsg { id: ID; role: "tutor" | "student"; text: string; level?: number; askContinue?: boolean; thinking?: boolean }
@@ -126,6 +139,7 @@ export function docText(d: Pick<Doc, "blocks">): string {
       case "answer": return b.content;
       case "table": return b.rows.map((r) => r.join(" | ")).join("\n");
       case "link": return `${b.label} ${b.url}`;
+      case "page": return [b.text, ...b.stickies.map((x) => x.text)].filter(Boolean).join("\n");
       default: return "";
     }
   }).filter(Boolean).join("\n");
