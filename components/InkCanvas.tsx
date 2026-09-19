@@ -71,10 +71,34 @@ export function renderPNG(strokes: Stroke[], pad = 16): string | null {
 
 export interface LassoHit { image: string; x: number; y: number; strokes: number[] }
 
-export function InkCanvas({ strokes, height, tool, color, width, onChange, onLasso, onResize }: {
+/** Crop a region of a page image plus the ink on it (for lasso on imported pages). */
+async function cropRegion(bg: string, bgW: number, bgH: number, strokes: Stroke[], box: { x0: number; y0: number; x1: number; y1: number }) {
+  const img = new Image();
+  img.src = bg;
+  await img.decode();
+  const w = Math.max(20, box.x1 - box.x0), h = Math.max(20, box.y1 - box.y0);
+  const c = document.createElement("canvas");
+  c.width = w * 2; c.height = h * 2;
+  const ctx = c.getContext("2d")!;
+  ctx.scale(2, 2);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+  ctx.translate(-box.x0, -box.y0);
+  ctx.drawImage(img, 0, 0, bgW, bgH);
+  for (const s of strokes) drawStroke(ctx, { ...s, color: s.color === "ink" ? "#111" : s.color });
+  return c.toDataURL("image/png");
+}
+
+export function InkCanvas({ strokes, height, tool, color, width, onChange, onLasso, onResize, logicalWidth = WIDTH, background, overlay }: {
   strokes: Stroke[]; height: number; tool: Tool; color: string; width: number;
   onChange: (s: Stroke[]) => void; onLasso: (hit: LassoHit | null) => void; onResize: (h: number) => void;
+  /** Drawing width in page units (default: note width). */
+  logicalWidth?: number;
+  /** Page image under the ink: lasso then selects a region of the page, not only strokes. */
+  background?: { url: string; w: number; h: number };
+  /** Transparent layer over a page, without the dashed frame. */
+  overlay?: boolean;
 }) {
+  const WIDTH = logicalWidth;
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef<Stroke | null>(null);
   const [, force] = useState(0);
@@ -108,10 +132,10 @@ export function InkCanvas({ strokes, height, tool, color, width, onChange, onLas
   };
 
   return (
-    <div className="ink-wrap">
+    <div className="ink-wrap" style={overlay ? { border: 0, borderRadius: 0, position: "absolute", inset: 0 } : undefined}>
       <canvas
         ref={ref}
-        style={{ aspectRatio: `${WIDTH} / ${height}`, cursor: tool === "eraser" ? "cell" : "crosshair", color: "var(--ink)" }}
+        style={{ aspectRatio: `${WIDTH} / ${height}`, width: "100%", height: overlay ? "100%" : undefined, cursor: tool === "eraser" ? "cell" : "crosshair", color: "var(--ink)" }}
         aria-label="Handwriting area"
         onPointerDown={(e) => {
           if (e.pointerType === "touch" && document.body.dataset.penOnly === "1") return;
@@ -134,6 +158,16 @@ export function InkCanvas({ strokes, height, tool, color, width, onChange, onLas
           const l = live.current;
           live.current = null;
           if (!l || tool === "eraser") return;
+          if (l.tool === "lasso" && background) {
+            const b = bbox([l]);
+            const r = ref.current!.getBoundingClientRect();
+            force((n) => n + 1);
+            if (b.x1 - b.x0 < 8 || b.y1 - b.y0 < 8) return onLasso(null);
+            const hits = strokes.map((s, i) => (s.points.some((p) => inside(p, l.points)) ? i : -1)).filter((i) => i >= 0);
+            void cropRegion(background.url, background.w, background.h, strokes, b).then((image) =>
+              onLasso({ image, x: (b.x0 / WIDTH) * r.width, y: (b.y1 / height) * r.height + 8, strokes: hits }));
+            return;
+          }
           if (l.tool === "lasso") {
             const hits = strokes.map((s, i) => (s.points.some((p) => inside(p, l.points)) ? i : -1)).filter((i) => i >= 0);
             force((n) => n + 1);
