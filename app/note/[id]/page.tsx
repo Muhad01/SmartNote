@@ -7,9 +7,11 @@ import { ASK_ACTIONS, NoteEditor, SOLVE_ACTIONS } from "@/components/NoteEditor"
 import { PracticePanel, StartPracticeDialog } from "@/components/PracticePanel";
 import { ScopePicker } from "@/components/ScopePicker";
 import { Thinking } from "@/components/ds";
+import { CaptureDialog } from "@/components/CaptureDialog";
+import { Icon } from "@/components/icons";
 import { readAloud, VoiceButton } from "@/components/Voice";
 import { detectTrigger } from "@/lib/answer";
-import { uid, type Block, type ID } from "@/lib/db";
+import { putBlob, uid, type Block, type ID } from "@/lib/db";
 import { startPractice } from "@/lib/practice";
 import { useDoc } from "@/lib/useDoc";
 import { useUndoKeys } from "@/lib/useUndoKeys";
@@ -21,6 +23,7 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
   const [practiceId, setPracticeId] = useState<ID | null>(null);
   const [start, setStart] = useState<{ problem: string } | null>(null);
   const [busy, setBusy] = useState("");
+  const [scan, setScan] = useState(false);
   const asked = useRef(false);
 
   // Voice question from the Home screen: /note/<id>?ask=1 answers the first line.
@@ -30,7 +33,10 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
     if (new URLSearchParams(location.search).get("ask") !== "1") return;
     history.replaceState(null, "", location.pathname);
     const first = api.getBlocks().find((b) => b.type === "text");
-    if (first?.type === "text") api.ask({ kind: detectTrigger(first.text)?.kind === "solve" ? "solve" : "ask", question: first.text, afterId: first.id, forBlock: first.id });
+    if (first?.type === "text") {
+      const t = detectTrigger(first.text);
+      api.ask({ kind: t?.kind === "solve" ? "solve" : "ask", question: t?.question ?? first.text, afterId: first.id, forBlock: first.id });
+    }
   }, [api]);
 
   if (api.doc === undefined) return null;
@@ -73,6 +79,7 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
             },
             toolbarExtra: <>
               {busy && <Thinking label={busy} />}
+              <button className="tool" onClick={() => setScan(true)}><Icon name="camera" size={16} />Scan</button>
               <VoiceButton onText={voiceToNote} shortcut />
               {doc.subjectId && <ScopePicker subjectId={doc.subjectId} value={doc.scope} onChange={(scope) => api.setMeta({ scope })} />}
             </>,
@@ -80,6 +87,14 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
         </main>
         {practiceId && <PracticePanel id={practiceId} onClose={() => setPracticeId(null)} onOpen={setPracticeId} />}
       </div>
+      {scan && <CaptureDialog subjectId={doc.subjectId} onClose={() => setScan(false)} onUse={async (a, c) => {
+        const img: Block = { id: uid(), type: "image", blobId: await putBlob(c.blob), caption: "Scan" };
+        if (a === "Add to notes") { api.update((bs) => [...bs, img]); return; }
+        if (a === "Practice") { api.update((bs) => [...bs, img]); setStart({ problem: c.text }); return; }
+        const qb: Block = { id: uid(), type: "text", text: c.text };
+        api.update((bs) => [...bs, img, qb]);
+        api.ask({ kind: a === "Solve" ? "solve" : "ask", question: c.text, afterId: qb.id, forBlock: qb.id });
+      }} />}
       {start && <StartPracticeDialog problem={start.problem} subjectId={doc.subjectId} sourceDocId={doc.id}
         onStarted={setPracticeId} onClose={() => setStart(null)} />}
     </div>

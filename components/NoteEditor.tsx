@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { putBlob, uid, type Block, type ID, type Stroke, type Tool } from "@/lib/db";
+import { docText, putBlob, uid, type Block, type ID, type PageBlock, type Stroke, type Tool } from "@/lib/db";
+import { IMPORT_ACCEPT, importPages } from "@/lib/importDoc";
 import { detectTrigger } from "@/lib/answer";
 import { recognize } from "@/lib/ai";
 import { exportMarkdown, exportPDF, exportPNG } from "@/lib/export";
@@ -14,6 +15,7 @@ import { PAGE_TYPES, PromptDialog } from "./dialogs";
 import { Icon } from "./icons";
 import { SmartTipBar, type TipContext } from "./SmartTipBar";
 import { VersionsDialog } from "./VersionsDialog";
+import { PageView, type StudyView } from "./PageView";
 
 const COLORS = ["ink", "#2563eb", "#e5484d", "#0f9d76", "#b45309"];
 const PEN_TOOLS: [Tool, string, string][] = [
@@ -48,7 +50,10 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
   const [sel, setSel] = useState<(Selection & { blockId: ID }) | null>(null);
   const [lasso, setLasso] = useState<(LassoHit & { blockId: ID }) | null>(null);
   const [dialog, setDialog] = useState<null | { kind: "followup" | "step" | "link"; b?: AnswerBlock }>(null);
-  const [menu, setMenu] = useState<null | "insert" | "export" | "page" | "shapes">(null);
+  const [menu, setMenu] = useState<null | "insert" | "export" | "page" | "shapes" | "layout">(null);
+  const [view, setView] = useState<StudyView>("study");
+  const [stickyMode, setStickyMode] = useState(false);
+  const fileDoc = useRef<HTMLInputElement>(null);
   const [versions, setVersions] = useState(false);
   const [busy, setBusy] = useState("");
   const timers = useRef(new Map<ID, ReturnType<typeof setTimeout>>());
@@ -61,6 +66,7 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   if (!doc) return null;
+  const hasPages = blocks.some((b) => b.type === "page");
 
   const answersFor = (bid: ID) => api.getBlocks().filter((b): b is AnswerBlock => b.type === "answer" && b.forBlock === bid);
 
@@ -112,7 +118,7 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
   const pickTool = (t: Tool) => {
     setTool(t);
     setMenu(null);
-    if (blocks[blocks.length - 1]?.type !== "ink" && t !== "eraser" && t !== "lasso") append({ id: uid(), type: "ink", strokes: [], height: 220 });
+    if (!hasPages && blocks[blocks.length - 1]?.type !== "ink" && t !== "eraser" && t !== "lasso") append({ id: uid(), type: "ink", strokes: [], height: 220 });
   };
 
   const textTool = () => {
@@ -153,7 +159,7 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
     ask({ kind, question: q, afterId, forBlock: afterId });
   };
 
-  const tip: TipContext = hooks.tip ?? (
+  const tip: TipContext = hooks.tip ?? (hasPages ? "pdf" : 
     blocks.every((b) => (b.type === "text" && !b.text.trim()) || (b.type === "ink" && !b.strokes.length)) ? "empty"
       : blocks.some((b) => b.type === "answer" && b.kind === "solve") ? "solve"
         : blocks.some((b) => (b.type === "text" && /[=+\-×÷^]|\d\s*[a-z]|\$/.test(b.text)) || (b.type === "ink" && /[=$]/.test(b.text ?? ""))) ? "math"
@@ -186,6 +192,27 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
       setRecording(true);
       setMenu(null);
     } catch { alert("Microphone not available."); }
+  };
+
+  const importDoc = async (files: FileList | null) => {
+    setMenu(null);
+    for (const f of Array.from(files ?? [])) {
+      try {
+        const pages = await importPages(f, doc.subjectId, setBusy);
+        update((bs) => {
+          // An empty note becomes the document; otherwise the pages are added at the end.
+          const empty = bs.every((b) => (b.type === "text" && !b.text.trim()) || (b.type === "ink" && !b.strokes.length));
+          return empty ? pages : [...bs, ...pages];
+        });
+        if (doc.title === "Untitled note") setMeta({ title: f.name.replace(/\.[^.]+$/, "") });
+      } catch (e) { alert((e as Error).message); }
+    }
+    setBusy("");
+  };
+
+  const layout = (right: number, bottom: number) => {
+    setMenu(null);
+    update((bs) => bs.map((b) => (b.type === "page" ? { ...b, right: right < 0 ? Math.round(b.w * 0.8) : right, bottom } : b)));
   };
 
   const answerActions = (b: AnswerBlock) => hooks.answerActions?.(b) ?? (b.kind === "solve" ? SOLVE_ACTIONS : ASK_ACTIONS);
@@ -221,6 +248,7 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
           {menu === "insert" && (
             <Menu>
               <button className="mat" onClick={() => fileImg.current?.click()}><Icon name="image" />Image</button>
+              <button className="mat" onClick={() => fileDoc.current?.click()}><Icon name="file" />PDF, slides or document</button>
               <button className="mat" onClick={() => { append({ id: uid(), type: "table", rows: [["", "", ""], ["", "", ""], ["", "", ""]] }); setMenu(null); }}><Icon name="table" />Table</button>
               <button className="mat" onClick={() => { setDialog({ kind: "link" }); setMenu(null); }}><Icon name="link" />Link</button>
               <button className="mat" onClick={() => fileAudio.current?.click()}><Icon name="audio" />Audio file</button>
@@ -247,18 +275,55 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
           )}
         </span>
         <button className="tool" onClick={() => setVersions(true)}><Icon name="history" size={16} />History</button>
+        {hasPages && <>
+          <span className="tool-sep" />
+          <label className="tool"><span className="muted">View</span>
+            <select className="detail-pick" value={view} onChange={(e) => setView(e.target.value as StudyView)} aria-label="Study view">
+              <option value="study">Study view</option><option value="original">Original</option><option value="notes">Notes only</option>
+            </select>
+          </label>
+          <span style={{ position: "relative" }}>
+            <button className="tool" aria-expanded={menu === "layout"} onClick={() => setMenu(menu === "layout" ? null : "layout")}>Layout</button>
+            {menu === "layout" && <Menu>
+              <button className="mat" onClick={() => layout(0, 420)}>Slide + notes below</button>
+              <button className="mat" onClick={() => layout(-1, 0)}>Slide + notes on the right</button>
+              <button className="mat" onClick={() => layout(900, 900)}>Infinite canvas</button>
+              <button className="mat" onClick={() => layout(0, 0)}>No extra space</button>
+            </Menu>}
+          </span>
+          <button className={`tool${stickyMode ? " on" : ""}`} aria-pressed={stickyMode} onClick={() => setStickyMode(!stickyMode)}><Icon name="sticky" size={16} />Sticky</button>
+          <button className="tool" onClick={() => ask({ kind: "summary", question: "Summary of this document and my notes",
+            extra: `Summarize the document and the student's notes below. Use headings per section and bullets.
+
+${docText({ blocks: api.getBlocks() }).slice(0, 50000)}` })}>Summarize</button>
+        </>}
         <div style={{ flex: 1 }} />
         {busy && <span className="ain-thinking" role="status">{busy}</span>}
         {hooks.toolbarExtra}
       </div>
       <input ref={fileImg} type="file" accept="image/*" multiple hidden onChange={(e) => { void insertFiles(e.target.files, "image"); e.target.value = ""; }} />
+      <input ref={fileDoc} type="file" accept={IMPORT_ACCEPT} multiple hidden onChange={(e) => { void importDoc(e.target.files); e.target.value = ""; }} />
       <input ref={fileAudio} type="file" accept="audio/*" hidden onChange={(e) => { void insertFiles(e.target.files, "audio"); e.target.value = ""; }} />
 
       <div className="note-scroll" onClick={() => setMenu(null)}>
         <article ref={paper} className={`note-paper ${doc.pageType}`}>
           <input className="note-title" value={doc.title} aria-label="Note title" onChange={(e) => setMeta({ title: e.target.value })} />
-          {blocks.map((b) => (
+          {blocks.filter((b) => view !== "original" || b.type === "page").map((b) => (
             <div key={b.id} className="block">
+              {b.type === "page" && (
+                <>
+                  <PageView b={b} view={view} tool={tool} color={color} width={width} stickyMode={stickyMode}
+                    onPatch={(p, record) => patchBlock(b.id, p as Partial<Block>, record)}
+                    onLasso={(hit) => setLasso(hit ? { ...hit, blockId: b.id } : null)}
+                    onStickyPlaced={() => setStickyMode(false)}
+                    onAddPageAfter={() => insertAfter(b.id, { id: uid(), type: "ink", strokes: [], height: (b as PageBlock).h })} />
+                  {lasso?.blockId === b.id && (
+                    <div className="lasso-float no-print" style={{ left: lasso.x, top: lasso.y }}>
+                      <LassoPopup actions={lassoActions} onAction={(a) => selectionAction(a, "", b.id, lasso.image)} />
+                    </div>
+                  )}
+                </>
+              )}
               {b.type === "text" && (
                 <TextBlock b={b} focus={focusId === b.id}
                   onFocus={() => setFocusId(b.id)}
