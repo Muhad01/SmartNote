@@ -4,6 +4,7 @@ import "./ds.css";
 import "./app.css";
 import { ThemeSync } from "@/components/ThemeSync";
 import { ReadAloudBar } from "@/components/Voice";
+import { CaptureHost } from "@/components/CaptureDialog";
 
 export const metadata: Metadata = {
   title: "SmartNote",
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeSync />
         {children}
         <ReadAloudBar />
+        <CaptureHost />
       </body>
     </html>
   );

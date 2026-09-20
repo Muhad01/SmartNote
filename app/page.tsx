@@ -8,6 +8,8 @@ import { DocList } from "@/components/DocList";
 import { NewNoteDialog, NewSubjectDialog } from "@/components/dialogs";
 import { Icon } from "@/components/icons";
 import { WeakTopics } from "@/components/WeakTopics";
+import { CaptureDialog } from "@/components/CaptureDialog";
+import { ImportButton } from "@/components/ImportButton";
 import { db } from "@/lib/db";
 import { useSettings } from "@/lib/settings";
 
@@ -18,7 +20,7 @@ function greeting() {
 
 export default function Home() {
   const { name, apiKey } = useSettings();
-  const [dialog, setDialog] = useState<"note" | "subject" | null>(null);
+  const [dialog, setDialog] = useState<"note" | "subject" | "scan" | null>(null);
   const subjects = useLiveQuery(async () => {
     const list = await db.subjects.orderBy("createdAt").toArray();
     return Promise.all(list.map(async (s) => ({
@@ -38,6 +40,8 @@ export default function Home() {
           <div className="btn-row">
             <Button variant="primary" onClick={() => setDialog("note")}>New note</Button>
             <Button onClick={() => setDialog("subject")}>New subject</Button>
+            <Button onClick={() => setDialog("scan")}>Scan</Button>
+            <ImportButton />
           </div>
         </div>
 
@@ -64,6 +68,7 @@ export default function Home() {
       </div>
       {dialog === "note" && <NewNoteDialog onClose={() => setDialog(null)} />}
       {dialog === "subject" && <NewSubjectDialog onClose={() => setDialog(null)} />}
+      {dialog === "scan" && <CaptureDialog onClose={() => setDialog(null)} />}
     </AppShell>
   );
 }
