@@ -9,6 +9,7 @@ import { PromptDialog } from "@/components/dialogs";
 import { MaterialsList, UploadButton, useMaterials } from "@/components/Materials";
 import { Notebooks } from "@/components/Notebooks";
 import { WeakTopics } from "@/components/WeakTopics";
+import { ImportButton } from "@/components/ImportButton";
 import { QuickDialog, type QuickKind } from "@/components/QuickActions";
 import { createDoc, db, deleteSubject } from "@/lib/db";
 
@@ -48,6 +49,7 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
           <div className="btn-row">
             <Button variant="primary" onClick={() => start("chat")}>💬 New chat</Button>
             <Button onClick={() => start("note")}>✏️ New note</Button>
+            <ImportButton subjectId={id} label="Import & annotate" />
             <span className="tool-sep" />
             <Button onClick={() => setQuick("summary")}>Summarize</Button>
             <Button onClick={() => setQuick("simplify")}>Simplify</Button>
