@@ -29,7 +29,9 @@ export async function importPages(file: File, subjectId: ID | null, onProgress?:
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 
   if (isPdf) {
-    const pages = await renderPdf(file, (d, t) => onProgress?.(`Opening ${file.name}… ${d}/${t} pages`));
+    let pages;
+    try { pages = await renderPdf(file, (d, t) => onProgress?.(`Opening ${file.name}… ${d}/${t} pages`)); }
+    catch { throw new Error(`Could not open ${file.name}. The PDF may be damaged or password-protected.`); }
     let texts = pages.map((p) => p.text);
     if (hasKey && texts.every((t) => !t)) {
       onProgress?.(`Reading scanned pages…`);
