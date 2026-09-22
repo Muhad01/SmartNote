@@ -52,6 +52,13 @@ export interface PracticeState {
   sourceDocId?: ID | null;
 }
 
+export interface QuizQuestion {
+  id: ID; type: "mcq" | "written"; q: string; options?: string[]; answer: string; explanation: string;
+  given?: string; correct?: boolean; feedback?: string;
+}
+export interface Quiz { questions: QuizQuestion[]; finishedAt?: number }
+export interface Card { id: ID; front: string; back: string; due: number; interval: number; reviews: number }
+
 export type DocKind = "note" | "chat" | "summary" | "practice" | "quiz" | "flashcards" | "sheet";
 export type PageType = "blank" | "lined" | "grid" | "dotted" | "infinite";
 
@@ -62,6 +69,8 @@ export interface Doc {
   /** Which lecture materials the AI uses: null = whole subject. */
   scope?: ID[] | null;
   practice?: PracticeState;
+  quiz?: Quiz;
+  cards?: Card[];
 }
 
 export interface Material {
