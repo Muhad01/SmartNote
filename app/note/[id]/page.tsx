@@ -8,6 +8,9 @@ import { PracticePanel, StartPracticeDialog } from "@/components/PracticePanel";
 import { ScopePicker } from "@/components/ScopePicker";
 import { Thinking } from "@/components/ds";
 import { CaptureDialog } from "@/components/CaptureDialog";
+import { StudyDialog, TOOL_LABEL } from "@/components/StudyDialog";
+import { moreLikeThis, type Tool } from "@/lib/studytools";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { readAloud, VoiceButton } from "@/components/Voice";
 import { detectTrigger } from "@/lib/answer";
@@ -24,6 +27,8 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
   const [start, setStart] = useState<{ problem: string } | null>(null);
   const [busy, setBusy] = useState("");
   const [scan, setScan] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const router = useRouter();
   const asked = useRef(false);
 
   // Voice question from the Home screen: /note/<id>?ask=1 answers the first line.
@@ -68,17 +73,26 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
             tip: practiceId ? "practice" : undefined,
             lassoActions: ["Ask", "Solve", "Practice", "Explain", "Copy"],
             answerActions: (b) => b.kind === "solve"
-              ? ["Solve another way", "Explain a step", "Let me try", "Practice similar", "Read aloud", ...SOLVE_ACTIONS.slice(2)]
+              ? ["Solve another way", "Explain a step", "Let me try", "Practice similar", "5 more like this", "Read aloud", ...SOLVE_ACTIONS.slice(2)]
               : [...ASK_ACTIONS.slice(0, 3), "Read aloud", ...ASK_ACTIONS.slice(3)],
             onAction: (a, ctx) => {
               if (a === "Practice") { setStart({ problem: ctx.question }); return true; }
               if (a === "Let me try") { void practice(ctx.question, "same", ctx.block?.method, "Your turn. Write the next step yourself. Tap Hint if you get stuck."); return true; }
               if (a === "Practice similar") { void practice(ctx.question, "similar", ctx.block?.method); return true; }
               if (a === "Read aloud" && ctx.block) { readAloud(ctx.block.content); return true; }
+              if (a === "5 more like this") {
+                setBusy("Writing 5 more…");
+                moreLikeThis(ctx.question, 5, false, doc.subjectId).then((d) => router.push(`/note/${d.id}`)).catch((e) => { alert(e.message); setBusy(""); });
+                return true;
+              }
               return false;
             },
             toolbarExtra: <>
               {busy && <Thinking label={busy} />}
+              <select className="detail-pick" aria-label="Study tools" value="" onChange={(e) => setTool(e.target.value as Tool)}>
+                <option value="" disabled>Study…</option>
+                {(Object.keys(TOOL_LABEL) as Tool[]).map((t) => <option key={t} value={t}>{TOOL_LABEL[t]}</option>)}
+              </select>
               <button className="tool" onClick={() => setScan(true)}><Icon name="camera" size={16} />Scan</button>
               <VoiceButton onText={voiceToNote} shortcut />
               {doc.subjectId && <ScopePicker subjectId={doc.subjectId} value={doc.scope} onChange={(scope) => api.setMeta({ scope })} />}
@@ -87,6 +101,7 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
         </main>
         {practiceId && <PracticePanel id={practiceId} onClose={() => setPracticeId(null)} onOpen={setPracticeId} />}
       </div>
+      {tool && <StudyDialog tool={tool} subjectId={doc.subjectId} docId={doc.id} onClose={() => setTool(null)} />}
       {scan && <CaptureDialog subjectId={doc.subjectId} onClose={() => setScan(false)} onUse={async (a, c) => {
         const img: Block = { id: uid(), type: "image", blobId: await putBlob(c.blob), caption: "Scan" };
         if (a === "Add to notes") { api.update((bs) => [...bs, img]); return; }

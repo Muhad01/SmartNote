@@ -4,6 +4,7 @@ import { use, useState } from "react";
 import { CHAT_ACTIONS, ChatView } from "@/components/ChatView";
 import { PracticePanel, StartPracticeDialog } from "@/components/PracticePanel";
 import { readAloud } from "@/components/Voice";
+import { StudyDialog } from "@/components/StudyDialog";
 import type { ID } from "@/lib/db";
 import { DocHeader } from "@/components/DocHeader";
 import { MaterialsList, UploadButton, useMaterials } from "@/components/Materials";
@@ -18,6 +19,7 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
   const [quick, setQuick] = useState<QuickKind | null>(null);
   const [practiceId, setPracticeId] = useState<ID | null>(null);
   const [start, setStart] = useState<string | null>(null);
+  const [quiz, setQuiz] = useState(false);
   if (api.doc === undefined) return null;
   if (api.doc === null) return <div className="page"><h1>Chat not found</h1><Link href="/">Go home</Link></div>;
   const doc = api.doc;
@@ -46,12 +48,14 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
               ["Summarize", () => setQuick("summary")],
               ["Simplify", () => setQuick("simplify")],
               ["Make notes", () => setQuick("notes")],
+              ["Quiz me", () => setQuiz(true)],
             ] : [],
           }} />
         </main>
         {practiceId && <PracticePanel id={practiceId} onClose={() => setPracticeId(null)} onOpen={setPracticeId} />}
       </div>
       {start && <StartPracticeDialog problem={start} subjectId={sid} sourceDocId={doc.id} onStarted={setPracticeId} onClose={() => setStart(null)} />}
+      {quiz && <StudyDialog tool="quiz" subjectId={sid} docId={doc.id} onClose={() => setQuiz(false)} />}
       {quick && sid && <QuickDialog subjectId={sid} kind={quick} onClose={() => setQuick(null)} />}
     </div>
   );

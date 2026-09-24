@@ -10,6 +10,8 @@ import { MaterialsList, UploadButton, useMaterials } from "@/components/Material
 import { Notebooks } from "@/components/Notebooks";
 import { WeakTopics } from "@/components/WeakTopics";
 import { ImportButton } from "@/components/ImportButton";
+import { StudyDialog, TOOL_LABEL } from "@/components/StudyDialog";
+import type { Tool } from "@/lib/studytools";
 import { QuickDialog, type QuickKind } from "@/components/QuickActions";
 import { createDoc, db, deleteSubject } from "@/lib/db";
 
@@ -20,6 +22,7 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
   const mats = useMaterials(id);
   const [quick, setQuick] = useState<QuickKind | null>(null);
   const [rename, setRename] = useState(false);
+  const [tool, setTool] = useState<Tool | null>(null);
   if (subject === undefined) return null;
   if (subject === null) return <AppShell><div className="page"><h1>Subject not found</h1><Link href="/">Go home</Link></div></AppShell>;
 
@@ -55,6 +58,9 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
             <Button onClick={() => setQuick("simplify")}>Simplify</Button>
             <Button onClick={() => setQuick("notes")}>Make notes</Button>
           </div>
+          <div className="btn-row">
+            {(Object.keys(TOOL_LABEL) as Tool[]).map((t) => <Button key={t} onClick={() => setTool(t)}>{TOOL_LABEL[t]}</Button>)}
+          </div>
         </div>
 
         <WeakTopics subjectId={id} />
@@ -70,6 +76,7 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
         </section>
       </div>
       {quick && <QuickDialog subjectId={id} kind={quick} onClose={() => setQuick(null)} />}
+      {tool && <StudyDialog tool={tool} subjectId={id} onClose={() => setTool(null)} />}
       {rename && <PromptDialog title="Rename subject" label="Name" initial={subject.name} onClose={() => setRename(false)}
         onSubmit={(name) => db.subjects.update(id, { name })} />}
     </AppShell>
