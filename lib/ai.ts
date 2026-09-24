@@ -6,6 +6,22 @@ export interface Msg { role: "system" | "user" | "assistant"; content: string | 
 
 export class AIError extends Error {}
 
+const USAGE = "smartnote.usage";
+export interface Usage { month: string; requests: number; tokens: number }
+export function getUsage(): Usage {
+  const month = new Date().toISOString().slice(0, 7);
+  try { const u = JSON.parse(localStorage.getItem(USAGE) || "null"); if (u?.month === month) return u; } catch {}
+  return { month, requests: 0, tokens: 0 };
+}
+function count() {
+  const u = getUsage();
+  localStorage.setItem(USAGE, JSON.stringify({ ...u, requests: u.requests + 1 }));
+}
+function addTokens(n: number) {
+  const u = getUsage();
+  localStorage.setItem(USAGE, JSON.stringify({ ...u, tokens: u.tokens + n }));
+}
+
 function key() {
   const k = getSettings().apiKey;
   if (!k) throw new AIError("Add your Mistral API key in Settings to use AI features.");
@@ -20,6 +36,7 @@ async function post(path: string, body: unknown, signal?: AbortSignal) {
     body: JSON.stringify(body),
     signal,
   });
+  if (res.ok) count();
   if (!res.ok) {
     let msg = `AI request failed (${res.status})`;
     try { const j = await res.json(); msg = j.message || j.error?.message || j.error || (typeof j.detail === "string" ? j.detail : j.detail?.[0]?.msg) || msg; } catch {}
@@ -45,6 +62,7 @@ export async function chat(
 
   if (!stream) {
     const j = await res.json();
+    if (j.usage?.total_tokens) addTokens(j.usage.total_tokens);
     return j.choices?.[0]?.message?.content ?? "";
   }
   const reader = res.body!.getReader();
@@ -62,7 +80,9 @@ export async function chat(
       const data = t.slice(5).trim();
       if (data === "[DONE]") continue;
       try {
-        const delta = JSON.parse(data).choices?.[0]?.delta?.content;
+        const chunk = JSON.parse(data);
+        if (chunk.usage?.total_tokens) addTokens(chunk.usage.total_tokens);
+        const delta = chunk.choices?.[0]?.delta?.content;
         if (delta) { full += delta; opts.onToken!(full); }
       } catch {}
     }
