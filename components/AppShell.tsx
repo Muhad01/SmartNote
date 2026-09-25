@@ -22,6 +22,7 @@ function SideNav({ open, activeSubject }: { open: boolean; activeSubject?: strin
     <nav className={`sidenav${open ? " open" : ""}`} aria-label="Library">
       <Link href="/" className={is("/")}><Icon name="home" />Home</Link>
       <Link href="/library/starred" className={is("/library/starred")}><Icon name="star" />Starred</Link>
+      <Link href="/progress" className={is("/progress")}><Icon name="chart" />Progress</Link>
       <div className="section-label">Subjects</div>
       {subjects.map((s) => {
         const on = activeSubject === s.id || path.startsWith(`/subject/${s.id}`);
