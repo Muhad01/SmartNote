@@ -44,8 +44,8 @@ export function NoteEditor({ api, hooks = {} }: { api: DocApi; hooks?: EditorHoo
   const { doc, blocks, update, patchBlock, setMeta, ask, run, reshape } = api;
   const settings = useSettings();
   const [tool, setTool] = useState<Tool>("pen");
-  const [color, setColor] = useState("ink");
-  const [width, setWidth] = useState(2.5);
+  const [color, setColor] = useState(() => getSettings().penColor);
+  const [width, setWidth] = useState(() => getSettings().penWidth);
   const [focusId, setFocusId] = useState<ID | null>(null);
   const [sel, setSel] = useState<(Selection & { blockId: ID }) | null>(null);
   const [lasso, setLasso] = useState<(LassoHit & { blockId: ID }) | null>(null);
