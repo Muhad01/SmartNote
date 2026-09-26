@@ -82,6 +82,8 @@ button { font: inherit; }
 .block:hover .block-tools, .block:focus-within .block-tools { opacity: 1; }
 .ink-wrap { position: relative; border: 1px dashed var(--border); border-radius: 8px; touch-action: none; }
 .ink-wrap canvas { display: block; width: 100%; touch-action: none; }
+/* Pen-only mode: fingers scroll, only the pen writes. */
+body[data-pen-only="1"] .ink-wrap, body[data-pen-only="1"] .ink-wrap canvas { touch-action: pan-x pan-y !important; }
 .lasso-float { position: absolute; z-index: 10; }
 .add-row { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border); }
 .note-table { border-collapse: collapse; width: 100%; font-size: 14px; }

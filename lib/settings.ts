@@ -14,7 +14,15 @@ export interface Settings {
   language: "en" | "ur";
   voiceLanguage: "en" | "ur";
   name: string;
+  /** Device-only pen settings. */
+  penOnly: boolean;
+  palmRejection: boolean;
+  penWidth: number;
+  penColor: string;
 }
+
+/** Settings that stay on this device: never exported or moved. */
+export const DEVICE_ONLY: (keyof Settings)[] = ["apiKey", "penOnly", "palmRejection", "penWidth", "penColor"];
 
 export const DEFAULTS: Settings = {
   apiKey: "",
@@ -28,6 +36,10 @@ export const DEFAULTS: Settings = {
   language: "en",
   voiceLanguage: "en",
   name: "",
+  penOnly: false,
+  palmRejection: true,
+  penWidth: 2.5,
+  penColor: "ink",
 };
 
 const KEY = "smartnote.settings";

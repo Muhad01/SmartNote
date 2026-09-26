@@ -4,6 +4,10 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ds";
 import { PAGE_TYPES } from "@/components/dialogs";
 import { setSettings, useSettings, type Settings } from "@/lib/settings";
+import { getUsage } from "@/lib/ai";
+import { deleteAllData, exportAll, importAll } from "@/lib/backup";
+import { download } from "@/lib/export";
+import { useEffect, useRef } from "react";
 import type { Detail, PageType } from "@/lib/db";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -19,6 +23,10 @@ export default function SettingsPage() {
   const s = useSettings();
   const [key, setKey] = useState("");
   const set = (p: Partial<Settings>) => setSettings(p);
+  const [usage, setUsage] = useState<ReturnType<typeof getUsage> | null>(null);
+  useEffect(() => setUsage(getUsage()), []);
+  const backup = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState("");
   const masked = s.apiKey ? `${s.apiKey.slice(0, 3)}••••••••${s.apiKey.slice(-4)}` : "";
   return (
     <AppShell>
@@ -50,6 +58,10 @@ export default function SettingsPage() {
               <option value="pixtral-large-latest">Pixtral Large</option>
             </select>
           </label>
+          {usage && <div className="field">
+            <span>Usage this month</span>
+            <span className="muted">{usage.requests} AI requests{usage.tokens ? ` · ${usage.tokens.toLocaleString()} tokens` : ""} — see exact costs at console.mistral.ai</span>
+          </div>}
         </Section>
 
         <Section title="Answers">
@@ -84,6 +96,40 @@ export default function SettingsPage() {
           <label className="field">Default page type
             <select value={s.pageType} onChange={(e) => set({ pageType: e.target.value as PageType })}>{PAGE_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
           </label>
+        </Section>
+        <Section title="Pen">
+          <label style={{ fontSize: 14 }}><input type="checkbox" checked={s.penOnly} onChange={(e) => set({ penOnly: e.target.checked })} /> Pen-only mode: only a stylus writes, fingers scroll</label>
+          <label style={{ fontSize: 14 }}><input type="checkbox" checked={s.palmRejection} onChange={(e) => set({ palmRejection: e.target.checked })} /> Palm rejection: ignore touches while you use a pen</label>
+          <label className="field">Default thickness
+            <input type="range" min={1} max={8} step={0.5} value={s.penWidth} onChange={(e) => set({ penWidth: Number(e.target.value) })} />
+          </label>
+          <label className="field">Default colour
+            <select value={s.penColor} onChange={(e) => set({ penColor: e.target.value })}>
+              <option value="ink">Ink (follows theme)</option><option value="#2563eb">Blue</option><option value="#e5484d">Red</option><option value="#0f9d76">Green</option><option value="#b45309">Brown</option>
+            </select>
+          </label>
+          <span className="hint" style={{ fontSize: 12, color: "var(--muted)" }}>Pen settings stay on this device.</span>
+        </Section>
+
+        <Section title="Sync & privacy">
+          <p style={{ margin: 0, fontSize: 14 }}>Your notes, subjects and uploads are stored only on this device, in this browser. Nothing is kept on a server. AI requests send the text or image being asked about to Mistral.</p>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>To move to another device, export all data here and import the file there. Notes changed on both devices keep the newer copy. Settings move too, except your API key and pen settings.</p>
+          <div className="btn-row">
+            <Button variant="primary" onClick={async () => { setMsg("Exporting…"); download(`smartnote-${new Date().toISOString().slice(0, 10)}.json`, await exportAll()); setMsg(""); }}>Export all data</Button>
+            <Button onClick={() => backup.current?.click()}>Import data</Button>
+            <input ref={backup} type="file" accept="application/json,.json" hidden onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              try { const r = await importAll(f); setMsg(`Imported. ${r.docs} notes added or updated.`); } catch (err) { setMsg((err as Error).message); }
+            }} />
+            <Button onClick={async () => {
+              if (!confirm("Delete ALL notes, subjects, uploads and settings on this device? This cannot be undone. Export first if you want a copy.")) return;
+              await deleteAllData();
+              location.href = "/";
+            }}>Delete all data</Button>
+          </div>
+          {msg && <p role="status" style={{ margin: 0, fontSize: 14 }}>{msg}</p>}
         </Section>
       </div>
     </AppShell>
