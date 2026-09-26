@@ -5,6 +5,9 @@ import type { Stroke, Tool } from "@/lib/db";
 
 export const WIDTH = 760;
 
+// Palm rejection: after a pen is used, touches on the canvas are ignored for a minute.
+let lastPen = 0;
+
 const style = (s: Stroke) => ({
   alpha: s.tool === "highlighter" ? 0.35 : s.tool === "pencil" ? 0.75 : 1,
   width: s.tool === "highlighter" ? s.width * 5 : s.tool === "pencil" ? Math.max(1, s.width * 0.7) : s.width,
@@ -138,7 +141,8 @@ export function InkCanvas({ strokes, height, tool, color, width, onChange, onLas
         style={{ aspectRatio: `${WIDTH} / ${height}`, width: "100%", height: overlay ? "100%" : undefined, cursor: tool === "eraser" ? "cell" : "crosshair", color: "var(--ink)" }}
         aria-label="Handwriting area"
         onPointerDown={(e) => {
-          if (e.pointerType === "touch" && document.body.dataset.penOnly === "1") return;
+          if (e.pointerType === "pen") lastPen = Date.now();
+          if (e.pointerType === "touch" && (document.body.dataset.penOnly === "1" || (document.body.dataset.palm === "1" && Date.now() - lastPen < 60000))) return;
           (e.target as Element).setPointerCapture(e.pointerId);
           const p = pos(e);
           if (tool === "eraser") { eraseAt(p); live.current = { tool, color, width, points: [p] }; return; }
