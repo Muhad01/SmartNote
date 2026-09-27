@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { use, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ds";
@@ -15,8 +15,8 @@ import type { Tool } from "@/lib/studytools";
 import { QuickDialog, type QuickKind } from "@/components/QuickActions";
 import { createDoc, db, deleteSubject } from "@/lib/db";
 
-export default function SubjectPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function SubjectPageInner() {
+  const id = useSearchParams().get("id") ?? "";
   const router = useRouter();
   const subject = useLiveQuery(() => db.subjects.get(id).then((s) => s ?? null), [id]);
   const mats = useMaterials(id);
@@ -30,7 +30,7 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
   const reading = mats.filter((m) => m.status === "reading").length;
   const start = async (kind: "chat" | "note") => {
     const d = await createDoc({ kind, subjectId: id, title: kind === "chat" ? "New chat" : "Untitled note", blocks: kind === "chat" ? [] : undefined });
-    router.push(`/${kind}/${d.id}`);
+    router.push(`/${kind}?id=${d.id}`);
   };
 
   return (
@@ -81,4 +81,9 @@ export default function SubjectPage({ params }: { params: Promise<{ id: string }
         onSubmit={(name) => db.subjects.update(id, { name })} />}
     </AppShell>
   );
+}
+
+/** Static page with ?id=, so one cached copy opens any note offline. */
+export default function SubjectPage() {
+  return <Suspense><SubjectPageInner /></Suspense>;
 }

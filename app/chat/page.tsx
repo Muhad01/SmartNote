@@ -1,6 +1,7 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { use, useState } from "react";
+import { Suspense, useState } from "react";
 import { CHAT_ACTIONS, ChatView } from "@/components/ChatView";
 import { PracticePanel, StartPracticeDialog } from "@/components/PracticePanel";
 import { readAloud } from "@/components/Voice";
@@ -12,8 +13,8 @@ import { QuickDialog, type QuickKind } from "@/components/QuickActions";
 import { ScopePicker } from "@/components/ScopePicker";
 import { useDoc } from "@/lib/useDoc";
 
-export default function ChatPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function ChatPageInner() {
+  const id = useSearchParams().get("id") ?? "";
   const api = useDoc(id);
   const mats = useMaterials(api.doc?.subjectId);
   const [quick, setQuick] = useState<QuickKind | null>(null);
@@ -59,4 +60,9 @@ export default function ChatPage({ params }: { params: Promise<{ id: string }> }
       {quick && sid && <QuickDialog subjectId={sid} kind={quick} onClose={() => setQuick(null)} />}
     </div>
   );
+}
+
+/** Static page with ?id=, so one cached copy opens any note offline. */
+export default function ChatPage() {
+  return <Suspense><ChatPageInner /></Suspense>;
 }

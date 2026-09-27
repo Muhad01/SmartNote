@@ -1,6 +1,7 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { use, useState } from "react";
+import { Suspense, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ds";
@@ -9,8 +10,8 @@ import { db } from "@/lib/db";
 import { review } from "@/lib/studytools";
 
 /** Flip a card, mark it Easy or Hard. Hard cards come back sooner. */
-export default function FlashcardsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function FlashcardsPageInner() {
+  const id = useSearchParams().get("id") ?? "";
   const doc = useLiveQuery(() => db.docs.get(id).then((d) => d ?? null), [id]);
   const [flipped, setFlipped] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -51,4 +52,9 @@ export default function FlashcardsPage({ params }: { params: Promise<{ id: strin
       </div>
     </AppShell>
   );
+}
+
+/** Static page with ?id=, so one cached copy opens any note offline. */
+export default function FlashcardsPage() {
+  return <Suspense><FlashcardsPageInner /></Suspense>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { use, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Rail } from "@/components/AppShell";
 import { DocHeader } from "@/components/DocHeader";
 import { ASK_ACTIONS, NoteEditor, SOLVE_ACTIONS } from "@/components/NoteEditor";
@@ -10,7 +10,7 @@ import { Thinking } from "@/components/ds";
 import { CaptureDialog } from "@/components/CaptureDialog";
 import { StudyDialog, TOOL_LABEL } from "@/components/StudyDialog";
 import { moreLikeThis, type Tool } from "@/lib/studytools";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { readAloud, VoiceButton } from "@/components/Voice";
 import { detectTrigger } from "@/lib/answer";
@@ -19,8 +19,8 @@ import { startPractice } from "@/lib/practice";
 import { useDoc } from "@/lib/useDoc";
 import { useUndoKeys } from "@/lib/useUndoKeys";
 
-export default function NotePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function NotePageInner() {
+  const id = useSearchParams().get("id") ?? "";
   const api = useDoc(id);
   useUndoKeys(api);
   const [practiceId, setPracticeId] = useState<ID | null>(null);
@@ -31,12 +31,12 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
   const router = useRouter();
   const asked = useRef(false);
 
-  // Voice question from the Home screen: /note/<id>?ask=1 answers the first line.
+  // Voice question or scan from elsewhere: /note?id=<id>&ask=1 answers the first line.
   useEffect(() => {
     if (!api.doc || asked.current) return;
     asked.current = true;
     if (new URLSearchParams(location.search).get("ask") !== "1") return;
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(null, "", `${location.pathname}?id=${id}`);
     const first = api.getBlocks().find((b) => b.type === "text");
     if (first?.type === "text") {
       const t = detectTrigger(first.text);
@@ -82,7 +82,7 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
               if (a === "Read aloud" && ctx.block) { readAloud(ctx.block.content); return true; }
               if (a === "5 more like this") {
                 setBusy("Writing 5 more…");
-                moreLikeThis(ctx.question, 5, false, doc.subjectId).then((d) => router.push(`/note/${d.id}`)).catch((e) => { alert(e.message); setBusy(""); });
+                moreLikeThis(ctx.question, 5, false, doc.subjectId).then((d) => router.push(`/note?id=${d.id}`)).catch((e) => { alert(e.message); setBusy(""); });
                 return true;
               }
               return false;
@@ -114,4 +114,9 @@ export default function NotePage({ params }: { params: Promise<{ id: string }> }
         onStarted={setPracticeId} onClose={() => setStart(null)} />}
     </div>
   );
+}
+
+/** Static page with ?id=, so one cached copy opens any note offline. */
+export default function NotePage() {
+  return <Suspense><NotePageInner /></Suspense>;
 }

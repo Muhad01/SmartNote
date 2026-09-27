@@ -1,6 +1,7 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { use, useState } from "react";
+import { Suspense, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { AppShell } from "@/components/AppShell";
 import { Button, Thinking } from "@/components/ds";
@@ -9,8 +10,8 @@ import { db, type QuizQuestion } from "@/lib/db";
 import { gradeWritten } from "@/lib/studytools";
 
 /** Quiz with instant feedback: multiple choice checks at once, written answers are graded by the AI. */
-export default function QuizPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function QuizPageInner() {
+  const id = useSearchParams().get("id") ?? "";
   const doc = useLiveQuery(() => db.docs.get(id).then((d) => d ?? null), [id]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -75,4 +76,9 @@ export default function QuizPage({ params }: { params: Promise<{ id: string }> }
       </div>
     </AppShell>
   );
+}
+
+/** Static page with ?id=, so one cached copy opens any note offline. */
+export default function QuizPage() {
+  return <Suspense><QuizPageInner /></Suspense>;
 }
