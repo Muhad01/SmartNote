@@ -83,7 +83,7 @@ export function PracticePanel({ id, onClose, onOpen, full }: { id: ID; onClose?:
           content: `${p.solution ? p.solution + "\n\n" : ""}✅ ${s.alone} steps done alone · 💡 ${s.hints} hints used · ❌ ${s.fixed} mistakes fixed${p.result ? `\n\n${p.result.feedback}` : ""}` },
       ],
     });
-    router.push(`/note/${nd.id}`);
+    router.push(`/note?id=${nd.id}`);
   };
 
   const s = stats(p);

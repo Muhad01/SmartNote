@@ -72,7 +72,7 @@ export function ChatView({ api, hooks = {} }: { api: DocApi; hooks?: ChatHooks }
           title: b.question.slice(0, 60), subjectId: doc.subjectId, kind: "note", scope: doc.scope,
           blocks: [qb, { ...b, id: uid(), forBlock: qb.id }],
         });
-        router.push(`/note/${nd.id}`);
+        router.push(`/note?id=${nd.id}`);
       }
     }
   };

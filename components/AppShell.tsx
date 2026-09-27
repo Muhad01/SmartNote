@@ -25,13 +25,13 @@ function SideNav({ open, activeSubject }: { open: boolean; activeSubject?: strin
       <Link href="/progress" className={is("/progress")}><Icon name="chart" />Progress</Link>
       <div className="section-label">Subjects</div>
       {subjects.map((s) => {
-        const on = activeSubject === s.id || path.startsWith(`/subject/${s.id}`);
+        const on = activeSubject === s.id;
         return (
           <div key={s.id} style={{ display: "contents" }}>
-            <Link href={`/subject/${s.id}`} className={on ? "active" : undefined}><Icon name="folder" />{s.name}</Link>
+            <Link href={`/subject?id=${s.id}`} className={on ? "active" : undefined}><Icon name="folder" />{s.name}</Link>
             {on && <>
-              <Link href={`/subject/${s.id}#materials`} className="sub">Lectures</Link>
-              <Link href={`/subject/${s.id}#results`} className="sub">My Notes</Link>
+              <Link href={`/subject?id=${s.id}#materials`} className="sub">Lectures</Link>
+              <Link href={`/subject?id=${s.id}#results`} className="sub">My Notes</Link>
             </>}
           </div>
         );
@@ -71,7 +71,7 @@ export function TopBar({ children, onMenu }: { children?: ReactNode; onMenu?: ()
       {!children && <VoiceButton shortcut onText={async (text) => {
         // Voice to note: the spoken question is saved as text, and the answer appears under it.
         const d = await createDoc({ title: text.slice(0, 60), blocks: [{ id: uid(), type: "text", text }] });
-        router.push(`/note/${d.id}?ask=1`);
+        router.push(`/note?id=${d.id}&ask=1`);
       }} />}
       <Link href="/settings" className="icon-btn" aria-label="Settings"><Icon name="settings" size={20} /></Link>
       <span className="avatar" aria-label="Account">{(name || "Me").slice(0, 2).toUpperCase()}</span>
@@ -102,7 +102,7 @@ export function Rail({ activeSubject }: { activeSubject?: string | null }) {
     <nav className="rail" aria-label="Library">
       <Link href="/" aria-label="Home"><Icon name="home" /></Link>
       {subjects.map((s) => (
-        <Link key={s.id} href={`/subject/${s.id}`} aria-label={s.name} title={s.name} className={s.id === activeSubject ? "active" : undefined}><Icon name="folder" /></Link>
+        <Link key={s.id} href={`/subject?id=${s.id}`} aria-label={s.name} title={s.name} className={s.id === activeSubject ? "active" : undefined}><Icon name="folder" /></Link>
       ))}
     </nav>
   );

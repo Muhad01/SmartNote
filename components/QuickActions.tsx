@@ -37,7 +37,7 @@ export function QuickDialog({ subjectId, kind, onClose }: { subjectId: ID; kind:
             : "Make complete, well-organized study notes from these lectures: headings per topic, definitions, formulas, worked examples from the slides, and a short recap at the end.",
         });
       }
-      router.push(`/note/${doc.id}`);
+      router.push(`/note?id=${doc.id}`);
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   };
 

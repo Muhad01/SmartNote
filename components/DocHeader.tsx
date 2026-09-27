@@ -19,7 +19,7 @@ export function DocHeader({ api, mode, extra }: { api: DocApi; mode: "chat" | "n
     <header className="topbar">
       <Link href="/" className="brand">SmartNote</Link>
       <nav aria-label="Breadcrumb" className="muted" style={{ display: "flex", gap: 8, marginLeft: 16, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" }}>
-        {subject ? <Link href={`/subject/${subject.id}`} style={{ color: "inherit", textDecoration: "none" }}>{subject.name}</Link> : <Link href="/library/loose" style={{ color: "inherit", textDecoration: "none" }}>Loose notes</Link>}
+        {subject ? <Link href={`/subject?id=${subject.id}`} style={{ color: "inherit", textDecoration: "none" }}>{subject.name}</Link> : <Link href="/library/loose" style={{ color: "inherit", textDecoration: "none" }}>Loose notes</Link>}
         <span aria-hidden="true">›</span>
         {notebook ? <><span>{notebook.name}</span><span aria-hidden="true">›</span></> : subject ? <><span>My Notes</span><span aria-hidden="true">›</span></> : null}
         <span style={{ color: "var(--ink)", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>{doc.title}</span>
@@ -29,7 +29,7 @@ export function DocHeader({ api, mode, extra }: { api: DocApi; mode: "chat" | "n
       <ModeSwitch value={mode} onChange={(m) => {
         if (m === mode) return;
         api.setMeta({ kind: m === "chat" ? "chat" : "note" });
-        router.push(`/${m}/${doc.id}`);
+        router.push(`/${m}?id=${doc.id}`);
       }} />
       <button className="icon-btn" aria-label={doc.starred ? "Unstar" : "Star"} aria-pressed={doc.starred} onClick={() => api.setMeta({ starred: !doc.starred })}
         style={doc.starred ? { color: "var(--ai-ink)" } : undefined}><Icon name="star" /></button>

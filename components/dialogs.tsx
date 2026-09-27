@@ -27,7 +27,7 @@ export function NewSubjectDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   return (
     <PromptDialog title="New subject" label="Subject name, e.g. Software Engineering" ok="Create"
-      onSubmit={async (name) => { const s = await createSubject(name); router.push(`/subject/${s.id}`); }} onClose={onClose} />
+      onSubmit={async (name) => { const s = await createSubject(name); router.push(`/subject?id=${s.id}`); }} onClose={onClose} />
   );
 }
 
@@ -46,7 +46,7 @@ export function NewNoteDialog({ subjectId = null, notebookId = null, onClose }: 
       <form style={{ display: "contents" }} onSubmit={async (e) => {
         e.preventDefault();
         const d = await createDoc({ title: title.trim() || "Untitled note", subjectId: subject || null, notebookId: notebook || null, pageType });
-        router.push(`/note/${d.id}`);
+        router.push(`/note?id=${d.id}`);
       }}>
         <label className="field">Title<input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled note" /></label>
         <label className="field">Subject

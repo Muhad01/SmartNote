@@ -31,7 +31,7 @@ export function WeakTopics({ subjectId }: { subjectId?: ID | null }) {
             try {
               const last = topics[0].last;
               const d = await startPractice({ problem: last.practice!.problem, mode: "similar", subjectId: last.subjectId, method: last.practice!.method });
-              router.push(`/practice/${d.id}`);
+              router.push(`/practice?id=${d.id}`);
             } catch (e) { alert((e as Error).message); setBusy(false); }
           }}>Practice</Button>
         )}

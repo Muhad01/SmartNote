@@ -49,7 +49,7 @@ export default function Home() {
           <h2 className="h2">Subjects</h2>
           <div className="grid3">
             {subjects?.map((s, i) => (
-              <Link key={s.id} href={`/subject/${s.id}`} className="card">
+              <Link key={s.id} href={`/subject?id=${s.id}`} className="card">
                 <span className="card-icon" style={i % 2 ? { background: "var(--bg)", color: "var(--muted)" } : undefined}><Icon name="folder" /></span>
                 <strong style={{ fontSize: 17, fontWeight: 600 }}>{s.name}</strong>
                 <span className="muted" style={{ fontSize: 14 }}>{s.lectures} lectures · {s.notes} notes</span>

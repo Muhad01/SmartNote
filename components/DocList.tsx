@@ -23,11 +23,11 @@ const KIND_LABEL: Record<Doc["kind"], string> = {
 };
 
 export function docHref(d: Doc) {
-  if (d.kind === "chat") return `/chat/${d.id}`;
-  if (d.kind === "practice") return `/practice/${d.id}`;
-  if (d.kind === "quiz") return `/quiz/${d.id}`;
-  if (d.kind === "flashcards") return `/flashcards/${d.id}`;
-  return `/note/${d.id}`;
+  if (d.kind === "chat") return `/chat?id=${d.id}`;
+  if (d.kind === "practice") return `/practice?id=${d.id}`;
+  if (d.kind === "quiz") return `/quiz?id=${d.id}`;
+  if (d.kind === "flashcards") return `/flashcards?id=${d.id}`;
+  return `/note?id=${d.id}`;
 }
 
 function RowMenu({ d }: { d: Doc }) {

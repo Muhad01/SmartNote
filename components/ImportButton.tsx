@@ -21,7 +21,7 @@ export function ImportButton({ subjectId = null, label = "Import" }: { subjectId
         try {
           const pages = await importPages(f, subjectId, setBusy);
           const d = await createDoc({ title: f.name.replace(/\.[^.]+$/, ""), subjectId, blocks: pages });
-          router.push(`/note/${d.id}`);
+          router.push(`/note?id=${d.id}`);
         } catch (err) { alert((err as Error).message); setBusy(""); }
       }} />
       {busy && <Dialog title="Importing" onClose={() => {}}><Thinking label={busy} /></Dialog>}
