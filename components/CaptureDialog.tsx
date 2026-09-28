@@ -8,6 +8,7 @@ import { startPractice } from "@/lib/practice";
 import { addMaterial } from "@/lib/rag";
 import { Button, Dialog, Thinking } from "./ds";
 import { Icon } from "./icons";
+import { takeSharedFile } from "./ServiceWorker";
 
 export type CaptureAction = "Ask" | "Solve" | "Practice" | "Add to notes";
 export interface Captured { blob: Blob; dataUrl: string; text: string }
@@ -93,7 +94,7 @@ export function CaptureDialog({ onClose, onUse, initial, subjectId = null }: {
         if (!subject) { setErr("Choose a subject first."); return; }
         setBusy("Adding…");
         await addMaterial(subject, new File([blob], `Scan ${new Date().toLocaleString().replace(/[/:]/g, "-")}.png`, { type: "image/png" }));
-        router.push(`/subject/${subject}`);
+        router.push(`/subject?id=${subject}`);
         onClose();
         return;
       }
@@ -104,12 +105,12 @@ export function CaptureDialog({ onClose, onUse, initial, subjectId = null }: {
       if (a === "Practice") {
         setBusy("Opening practice…");
         const d = await startPractice({ problem: text, mode: "same", subjectId: subject || null });
-        router.push(`/practice/${d.id}`); onClose(); return;
+        router.push(`/practice?id=${d.id}`); onClose(); return;
       }
       const imgBlock: Block = { id: uid(), type: "image", blobId: await putBlob(blob), caption: "Scan" };
       const blocks: Block[] = a === "Add to notes" ? [imgBlock] : [imgBlock, { id: uid(), type: "text", text: a === "Solve" ? `solve: ${text}` : text }];
       const d = await createDoc({ title: text.slice(0, 60) || "Scan", subjectId: subject || null, blocks });
-      router.push(`/note/${d.id}${a === "Add to notes" ? "" : "?ask=1"}`);
+      router.push(`/note?id=${d.id}${a === "Add to notes" ? "" : "&ask=1"}`);
       onClose();
     } catch (e) { setErr((e as Error).message); setBusy(""); }
   };
@@ -167,6 +168,17 @@ export function CaptureDialog({ onClose, onUse, initial, subjectId = null }: {
 /** App-wide: Ctrl+Shift+Q captures the screen, and a screenshot pasted outside a text field opens Scan. */
 export function CaptureHost() {
   const [open, setOpen] = useState<null | Blob | "screen">(null);
+  useEffect(() => {
+    // Shared from another app (share target): open Scan with the image.
+    if (new URLSearchParams(location.search).get("shared") !== "1") return;
+    history.replaceState(null, "", location.pathname);
+    void takeSharedFile().then((f) => { if (f) setOpen(f); });
+  }, []);
+  useEffect(() => {
+    // Desktop app: Ctrl+Shift+Q anywhere on the computer sends a screenshot here.
+    const desk = (window as unknown as { smartnoteDesktop?: { onCapture: (cb: (png: Uint8Array) => void) => void } }).smartnoteDesktop;
+    desk?.onCapture((png) => setOpen(new Blob([png as BlobPart], { type: "image/png" })));
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "q") { e.preventDefault(); setOpen("screen"); } };
     const onPaste = (e: ClipboardEvent) => {
