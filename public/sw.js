@@ -1,6 +1,7 @@
 // SmartNote service worker: open saved notes offline, and receive images shared from other apps (Android).
 const CACHE = "smartnote-v1";
-const SHELL = ["/", "/settings", "/progress", "/library/loose", "/search", "/manifest.webmanifest", "/icon.svg", "/pdf.worker.min.mjs"];
+const PAGES = ["/note", "/chat", "/practice", "/quiz", "/flashcards", "/subject", "/search"];
+const SHELL = ["/", "/settings", "/progress", "/library/loose", ...PAGES, "/manifest.webmanifest", "/icon.svg", "/pdf.worker.min.mjs"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -41,12 +42,13 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || url.pathname.startsWith("/api/")) return;
 
   // Pages: network first, the saved copy when offline. Notes themselves live in IndexedDB.
+  // Note, chat, practice... pages are the same page for every id (?id=), so any saved copy works.
   if (e.request.mode === "navigate") {
     e.respondWith(fetch(e.request).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return res;
-    }).catch(async () => (await caches.match(e.request)) || caches.match("/")));
+    }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || caches.match("/")));
     return;
   }
   // Scripts, styles, fonts, images: cache first.
