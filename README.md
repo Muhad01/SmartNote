@@ -13,6 +13,27 @@ npm run dev
 
 Open http://localhost:3000, go to **Settings** and paste a Mistral API key (from console.mistral.ai). Notes work without a key; AI features need one.
 
+If PDFs do not open, the PDF worker was not copied (some npm versions skip install scripts): run `npm run postinstall`.
+
+## Install on a phone or computer (PWA)
+
+Run a production build (`npm run build && npm start`), open it in Chrome or Edge and choose **Install app**.
+
+- **Offline:** once installed, the app and every saved note open without internet. AI features say they need a connection.
+- **Share to SmartNote (Android):** share a photo or PDF from another app to SmartNote; it opens in Scan so you can ask about it. iOS does not support sharing into web apps.
+
+## Desktop app (Windows, Mac, Linux)
+
+The `desktop/` folder wraps the app in Electron and adds a system-wide shortcut: **Ctrl+Shift+Q** (Cmd+Shift+Q on Mac) takes a screenshot and opens it in Scan, so you can ask about anything on screen.
+
+```bash
+npm run build
+cd desktop
+npm install
+node node_modules/electron/install.js   # only if npm skipped Electron's download
+npm start
+```
+
 ## How it is built
 
 - **Next.js + TypeScript**, one web app (installable as a PWA).
@@ -24,3 +45,5 @@ Open http://localhost:3000, go to **Settings** and paste a Mistral API key (from
 | `app/` | Pages: home, subject, note, chat, settings, search, library |
 | `components/` | Note editor, handwriting canvas, answer blocks, chat view, design-system components |
 | `lib/` | Database, AI client, answer pipeline (ask, solve, verify), lecture search (RAG), export |
+| `public/sw.js` | Service worker: offline pages and the Android share target |
+| `desktop/` | Electron wrapper with the screen-capture shortcut |
